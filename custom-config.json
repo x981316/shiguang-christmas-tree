@@ -1,0 +1,46 @@
+{
+  "theme": "classic",
+  "defaultShape": "tree",
+  "lighting": {
+    "photoCount": 9
+  },
+  "photos": [
+    {
+      "src": "./photos/photo-01.jpg",
+      "title": "照片01"
+    },
+    {
+      "src": "./photos/photo-02.jpg",
+      "title": "照片02"
+    },
+    {
+      "src": "./photos/photo-03.jpg",
+      "title": "照片03"
+    },
+    {
+      "src": "./photos/photo-04.jpg",
+      "title": "照片04"
+    },
+    {
+      "src": "./photos/photo-05.jpg",
+      "title": "照片05"
+    },
+    {
+      "src": "./photos/photo-06.jpg",
+      "title": "照片06"
+    },
+    {
+      "src": "./photos/photo-07.jpg",
+      "title": "照片07"
+    },
+    {
+      "src": "./photos/photo-08.jpg",
+      "title": "照片08"
+    },
+    {
+      "src": "./photos/photo-09.jpg",
+      "title": "照片09"
+    }
+  ],
+  "configVersion": "1796797682903"
+}
