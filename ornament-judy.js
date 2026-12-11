@@ -94,7 +94,10 @@ function treeRadius(y) {
 }
 
 const WANT = [
-  { src: './judy/judy-face.jpg', y: 0.95, theta: 0.18, radius: 0.2, scale: 2.05 },
+  { src: './judy/judy-face.jpg', y: 1.32, theta: 0.16, radius: 0.2, scale: 1.95 },
+  { src: './judy/judy-orn-gift.jpg', y: 0.30, theta: -1.22, radius: 0.2, scale: 2.0 },
+  { src: './judy/judy-orn-star.jpg', y: -0.72, theta: 2.15, radius: 0.2, scale: 2.05 },
+  { src: './judy/judy-orn-body.jpg', y: -1.78, theta: -2.5, radius: 0.2, scale: 2.15 },
 ];
 
 const placed = [];
