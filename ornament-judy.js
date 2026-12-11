@@ -42,38 +42,42 @@ function medallion(tex, radius) {
   const g = new THREE.Group();
   g.name = 'judy-ornament';
 
-  const front = new THREE.Mesh(
-    domeGeometry(radius),
-    new THREE.MeshStandardMaterial({
-      map: tex, color: 0xd6d2cb, metalness: 0.06, roughness: 0.55, side: THREE.DoubleSide,
-    })
-  );
-  front.position.z = 0.006;
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: tex, color: 0xd6d2cb, metalness: 0.06, roughness: 0.55, side: THREE.DoubleSide,
+  });
 
-  const back = new THREE.Mesh(
-    domeGeometry(radius),
-    new THREE.MeshStandardMaterial({
-      map: tex, color: 0xd6d2cb, metalness: 0.06, roughness: 0.55, side: THREE.DoubleSide,
-    })
+  /* 金币厚度（侧壁），从侧面看也是实体挂饰而不是薄片 */
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius, 0.058, 72, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0xc9a45e, metalness: 0.92, roughness: 0.3 })
   );
+  body.rotation.x = Math.PI / 2;
+
+  const front = new THREE.Mesh(domeGeometry(radius), faceMat);
+  front.position.z = 0.029;
+
+  const back = new THREE.Mesh(domeGeometry(radius), faceMat);
   back.rotation.y = Math.PI;
-  back.position.z = -0.006;
+  back.position.z = -0.029;
 
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(radius + 0.004, 0.017, 14, 72), GOLD);
+  const bezelF = new THREE.Mesh(new THREE.TorusGeometry(radius + 0.003, 0.013, 14, 72), GOLD);
+  bezelF.position.z = 0.029;
+  const bezelB = bezelF.clone();
+  bezelB.position.z = -0.029;
 
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.05, 18), GOLD);
   cap.position.y = radius + 0.026;
 
   /* 红色小蝴蝶结 */
-  const bowL = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), RED);
+  const bowL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 14, 10), RED);
   bowL.scale.set(1.15, 0.62, 0.5);
-  bowL.position.set(-0.045, radius + 0.075, 0.012);
+  bowL.position.set(-0.037, radius + 0.07, 0.012);
   bowL.rotation.z = 0.55;
   const bowR = bowL.clone();
-  bowR.position.x = 0.045;
+  bowR.position.x = 0.037;
   bowR.rotation.z = -0.55;
-  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), RED);
-  knot.position.set(0, radius + 0.072, 0.018);
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.019, 12, 10), RED);
+  knot.position.set(0, radius + 0.068, 0.016);
 
   const loop = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 10, 22), GOLD_DARK);
   loop.position.y = radius + 0.108;
@@ -81,7 +85,7 @@ function medallion(tex, radius) {
   const string = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.09, 8), GOLD_DARK);
   string.position.y = radius + 0.155;
 
-  g.add(front, back, rim, cap, bowL, bowR, knot, loop, string);
+  g.add(body, front, back, bezelF, bezelB, cap, bowL, bowR, knot, loop, string);
   return g;
 }
 
