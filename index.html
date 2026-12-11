@@ -64,7 +64,7 @@
 <div id="loading" role="status">正在点亮圣诞树…</div>
 <dialog id="photo-dialog" aria-label="照片查看" aria-describedby="photo-title"><div class="photo-frame"><img id="large-photo" alt="选中的圣诞回忆"><span class="photo-glass" aria-hidden="true"></span><canvas id="christmas-frame-canvas" class="christmas-frame-canvas" aria-hidden="true"></canvas><button id="close-photo" aria-label="关闭照片" title="关闭照片">×</button></div><div class="photo-caption"><span id="photo-title"></span></div><div class="photo-nav"><button id="previous-photo" aria-label="上一张">上一张</button><span id="photo-index"></span><button id="next-photo" aria-label="下一张">下一张</button></div></dialog>
 <script type="module" src="./ornament-judy.js"></script>
-<script type="module" src="./app.bundle.js"></script>
+<script type="module" src="./meteor.js"></script><script type="module" src="./app.bundle.js"></script>
 <script>
 /* 四指→爱心 兜底补丁：原程序未给"四指"准备标签，会落到"调整手势"，
    这里在识别到 三指/张掌 之后持续为"调整手势"时，自动切到爱心形态。 */
