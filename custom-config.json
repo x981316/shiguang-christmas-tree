@@ -2,7 +2,7 @@
   "theme": "classic",
   "defaultShape": "tree",
   "lighting": {
-    "photoCount": 9
+    "photoCount": 11
   },
   "photos": [
     {
@@ -40,6 +40,14 @@
     {
       "src": "./photos/photo-09.jpg",
       "title": "照片09"
+    },
+    {
+      "src": "./judy/judy-01.jpg",
+      "title": "Q版朱迪"
+    },
+    {
+      "src": "./judy/judy-02.jpg",
+      "title": "朱迪黄裙"
     }
   ],
   "configVersion": "1796797682903"
