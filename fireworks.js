@@ -94,12 +94,13 @@ function sparkTexture() {
   const ctx = c.getContext('2d');
   const mid = S / 2;
 
+  /* 锐化版：亮核只占很小一圈，外围几乎不留柔光，远看是一颗清清楚楚的小星火 */
   const g = ctx.createRadialGradient(mid, mid, 0, mid, mid, mid);
   g.addColorStop(0.0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.10, 'rgba(255,255,255,0.92)');
-  g.addColorStop(0.22, 'rgba(255,248,230,0.34)');
-  g.addColorStop(0.46, 'rgba(255,238,205,0.08)');
-  g.addColorStop(1.0, 'rgba(255,230,190,0)');
+  g.addColorStop(0.07, 'rgba(255,255,255,0.98)');
+  g.addColorStop(0.15, 'rgba(255,251,238,0.40)');
+  g.addColorStop(0.30, 'rgba(255,242,212,0.08)');
+  g.addColorStop(1.0, 'rgba(255,232,192,0)');
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(mid, mid, mid, 0, Math.PI * 2);
@@ -109,7 +110,7 @@ function sparkTexture() {
   const rays = [[1, 1], [0.62, 0.34], [0.34, 0.62]];
   rays.forEach(function (r, idx) {
     const len = mid * r[0];
-    const wid = mid * r[1] * 0.16;
+    const wid = mid * r[1] * 0.10;
     ctx.save();
     ctx.translate(mid, mid);
     ctx.rotate(idx * Math.PI / 4);
@@ -145,7 +146,8 @@ const VERT = `
   varying float vAlpha;
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = clamp(aSize * uPx / max(0.001, -mv.z), 1.0, 90.0);
+    /* 越暗的火花画得越小：边缘不再是雾状光晕，而是一颗收细的星点 */
+    gl_PointSize = clamp(aSize * uPx / max(0.001, -mv.z) * (0.58 + 0.42 * aAlpha), 1.2, 48.0);
     gl_Position = projectionMatrix * mv;
     vColor = aColor;
     vAlpha = aAlpha;
@@ -172,15 +174,14 @@ const MAT = new THREE.ShaderMaterial({
   depthTest: true,
 });
 
-/* 配色：玫瑰粉 / 暖金 / 薄荷绿 / 冰蓝 / 紫罗兰 / 桃橙，饱和一点才有"彩色烟花"的感觉 */
+/* 配色：往树上灯串靠——暖金为主，玫瑰粉/薄荷/冰蓝点缀，去掉过于跳的浓紫，画面才融洽 */
 const PALETTES = [
-  [0xff4d8d, 0xff8fb8, 0xffd24a],
-  [0xffd24a, 0xff9a3d, 0xfff0cf],
-  [0x3ddcae, 0x9af7d8, 0xffd24a],
-  [0x4dc3ff, 0xa8e0ff, 0xa77bff],
-  [0xa77bff, 0xff6ec7, 0xd9c8ff],
-  [0xff6ec7, 0xff4d8d, 0xfff0cf],
-  [0x3ddcae, 0x4dc3ff, 0xffd24a],
+  [0xffd24a, 0xffb066, 0xfff4e0],
+  [0xffd24a, 0xff9f6a, 0xfff0cf],
+  [0xff8fae, 0xffd24a, 0xfff4e0],
+  [0x9af7d8, 0xffd24a, 0xeafff2],
+  [0xa8e0ff, 0xffd24a, 0xfff4e0],
+  [0xff6ec7, 0xffd24a, 0xffe1ec],
 ];
 const HOT = 0xfff4e0;                          /* 少量白热核心，压住整团的"糊" */
 
@@ -200,7 +201,7 @@ const _viewDir = new THREE.Vector3();
 function camSpace() {
   camera.updateMatrixWorld();
   camera.getWorldPosition(_camPos);
-  const dist = _camPos.length() + 9.5;          /* 比流星再远一点，落在树后方的天空 */
+  const dist = _camPos.length() + 8.2;          /* 比流星再远一点，落在树后方的天空 */
   const pm = camera.projectionMatrix.elements;
   const halfH = pm[5] ? Math.abs(dist / pm[5]) : dist * 0.5;
   return { dist, halfH };
@@ -211,26 +212,23 @@ function spawnBurst() {
   if (bursts.length >= (REDUCE ? 1 : 3)) return;
 
   const cs = camSpace();
-  /* 位置偏好：多数放在右上方天空（左边是标题文字），偶尔放到左上角高处 */
+  /* 位置偏好：只在天空留白处绽放——树顶上方一大片，加右侧天边；避开左侧标题文字 */
   let u, y;
   const zone = Math.random();
-  if (zone < 0.38) {
-    u = rand(-0.92, -0.44);
-    y = rand(0.02, 0.62);
-  } else if (zone < 0.78) {
-    u = rand(0.44, 0.92);
-    y = rand(-0.02, 0.55);
+  if (zone < 0.65) {
+    u = rand(0.06, 0.74);
+    y = rand(0.55, 0.82);
   } else {
-    u = rand(-0.30, 0.30);
-    y = rand(0.55, 0.86);
+    u = rand(0.46, 0.74);
+    y = rand(0.04, 0.44);
   }
 
   _dir.set(u, y, 0.5).unproject(camera).sub(_camPos).normalize();
   const origin = _camPos.clone().addScaledVector(_dir, cs.dist);
 
   const palette = pick(PALETTES);
-  const count = REDUCE ? 130 : (Math.random() < 0.3 ? 240 : 300);
-  const maxR = cs.halfH * rand(0.45, 0.68);
+  const count = REDUCE ? 110 : (Math.random() < 0.3 ? 240 : 280);
+  const maxR = cs.halfH * rand(0.34, 0.52);
   const life = rand(2.0, 2.7);
 
   const pos = new Float32Array(count * 3);
@@ -248,9 +246,9 @@ function spawnBurst() {
     const vy = Math.cos(ph) * sp;
     const vz = Math.sin(ph) * Math.sin(th) * sp * 0.34;
 
-    const base = _c.set(Math.random() < 0.22 ? HOT : pick(palette));
+    const base = _c.set(Math.random() < 0.16 ? HOT : (Math.random() < 0.66 ? palette[0] : pick(palette)));
     /* 单颗粒子压低亮度，靠叠加出彩，避免整团糊成白色 */
-    const bright = rand(0.50, 0.95);
+    const bright = rand(0.68, 1.08);
     col[i * 3 + 0] = Math.min(1.2, base.r * bright);
     col[i * 3 + 1] = Math.min(1.2, base.g * bright);
     col[i * 3 + 2] = Math.min(1.2, base.b * bright);
@@ -259,7 +257,7 @@ function spawnBurst() {
     pos[i * 3 + 1] = origin.y;
     pos[i * 3 + 2] = origin.z;
 
-    siz[i] = cs.halfH * rand(0.020, 0.052);
+    siz[i] = cs.halfH * rand(0.016, 0.034);
     alp[i] = 0;
 
     parts.push({
@@ -288,7 +286,7 @@ function spawnBurst() {
     blending: THREE.AdditiveBlending, depthWrite: false,
   }));
   flash.position.copy(origin);
-  flash.scale.setScalar(cs.halfH * 0.10);
+  flash.scale.setScalar(cs.halfH * 0.045);
   layer.add(flash);
 
   bursts.push({
@@ -350,7 +348,8 @@ function tick(now) {
 
       const local = Math.max(0, 1 - b.age / q.life);
       const twinkle = 0.72 + 0.28 * Math.sin((b.age * q.flickSpeed) + k);
-      alphaArr[k] = Math.min(1, Math.pow(local, 1.8) * fadeAll * q.flick * twinkle * 1.35);
+      const rise = Math.min(1, (b.age - q.delay) / 0.10);
+      alphaArr[k] = Math.min(1, Math.pow(local, 1.55) * fadeAll * q.flick * twinkle * rise * 1.15);
     }
 
     p.needsUpdate = true;
@@ -358,8 +357,8 @@ function tick(now) {
 
     /* 闪光：0.28 秒内迅速膨胀并消失 */
     const ft = Math.min(1, b.age / 0.30);
-    b.flash.material.opacity = (1 - ft) * 1.0;
-    b.flash.scale.setScalar(b.halfH * (0.10 + ft * 0.22));
+    b.flash.material.opacity = (1 - ft) * 0.55;
+    b.flash.scale.setScalar(b.halfH * (0.045 + ft * 0.10));
 
     if (b.age >= b.life) {
       layer.remove(b.pts);
