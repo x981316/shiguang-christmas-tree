@@ -97,9 +97,10 @@ function sparkTexture() {
   /* 锐化版：亮核只占很小一圈，外围几乎不留柔光，远看是一颗清清楚楚的小星火 */
   const g = ctx.createRadialGradient(mid, mid, 0, mid, mid, mid);
   g.addColorStop(0.0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.07, 'rgba(255,255,255,0.98)');
-  g.addColorStop(0.15, 'rgba(255,251,238,0.40)');
-  g.addColorStop(0.30, 'rgba(255,242,212,0.08)');
+  g.addColorStop(0.10, 'rgba(255,251,238,0.92)');
+  g.addColorStop(0.22, 'rgba(255,246,226,0.38)');
+  g.addColorStop(0.45, 'rgba(255,240,208,0.11)');
+  g.addColorStop(0.75, 'rgba(255,236,200,0.03)');
   g.addColorStop(1.0, 'rgba(255,232,192,0)');
   ctx.fillStyle = g;
   ctx.beginPath();
@@ -110,7 +111,7 @@ function sparkTexture() {
   const rays = [[1, 1], [0.62, 0.34], [0.34, 0.62]];
   rays.forEach(function (r, idx) {
     const len = mid * r[0];
-    const wid = mid * r[1] * 0.10;
+    const wid = mid * r[1] * 0.085;
     ctx.save();
     ctx.translate(mid, mid);
     ctx.rotate(idx * Math.PI / 4);
@@ -228,8 +229,8 @@ function spawnBurst() {
 
   const palette = pick(PALETTES);
   const count = REDUCE ? 110 : (Math.random() < 0.3 ? 240 : 280);
-  const maxR = cs.halfH * rand(0.34, 0.52);
-  const life = rand(2.0, 2.7);
+  const maxR = cs.halfH * rand(0.38, 0.56);
+  const life = rand(2.8, 3.6);
 
   const pos = new Float32Array(count * 3);
   const col = new Float32Array(count * 3);
@@ -241,14 +242,14 @@ function spawnBurst() {
   for (let i = 0; i < count; i++) {
     const th = Math.random() * Math.PI * 2;
     const ph = Math.acos(rand(-1, 1));
-    const sp = maxR * rand(0.90, 1.40);
+    const sp = maxR * rand(0.52, 0.92);
     const vx = Math.sin(ph) * Math.cos(th) * sp;
     const vy = Math.cos(ph) * sp;
     const vz = Math.sin(ph) * Math.sin(th) * sp * 0.34;
 
     const base = _c.set(Math.random() < 0.16 ? HOT : (Math.random() < 0.66 ? palette[0] : pick(palette)));
     /* 单颗粒子压低亮度，靠叠加出彩，避免整团糊成白色 */
-    const bright = rand(0.68, 1.08);
+    const bright = rand(0.72, 1.10);
     col[i * 3 + 0] = Math.min(1.2, base.r * bright);
     col[i * 3 + 1] = Math.min(1.2, base.g * bright);
     col[i * 3 + 2] = Math.min(1.2, base.b * bright);
@@ -257,12 +258,19 @@ function spawnBurst() {
     pos[i * 3 + 1] = origin.y;
     pos[i * 3 + 2] = origin.z;
 
-    siz[i] = cs.halfH * rand(0.016, 0.034);
+    siz[i] = cs.halfH * rand(0.013, 0.030);
+    /* 一成多的粒子做成更淡更大的雾光，垫在细星点后面，整团才有"光在空气里散开"的层次 */
+    if (Math.random() < 0.14) {
+      siz[i] *= 1.9;
+      col[i * 3 + 0] *= 0.75;
+      col[i * 3 + 1] *= 0.75;
+      col[i * 3 + 2] *= 0.75;
+    }
     alp[i] = 0;
 
     parts.push({
       vx: vx, vy: vy, vz: vz,
-      delay: rand(0, 0.42),
+      delay: rand(0, 0.62),
       flick: rand(0.55, 1.0),
       flickSpeed: rand(5, 15),
       life: life * rand(0.72, 1.05),
@@ -286,14 +294,14 @@ function spawnBurst() {
     blending: THREE.AdditiveBlending, depthWrite: false,
   }));
   flash.position.copy(origin);
-  flash.scale.setScalar(cs.halfH * 0.045);
+  flash.scale.setScalar(cs.halfH * 0.070);
   layer.add(flash);
 
   bursts.push({
     geo, pts, flash, parts, origin,
     age: 0, life: life, maxR: maxR,
-    grav: maxR * rand(0.55, 0.85),
-    drag: rand(2.1, 2.8),
+    grav: maxR * rand(0.26, 0.46),
+    drag: rand(1.45, 2.05),
     halfH: cs.halfH,
   });
 
@@ -348,17 +356,17 @@ function tick(now) {
 
       const local = Math.max(0, 1 - b.age / q.life);
       const twinkle = 0.72 + 0.28 * Math.sin((b.age * q.flickSpeed) + k);
-      const rise = Math.min(1, (b.age - q.delay) / 0.10);
-      alphaArr[k] = Math.min(1, Math.pow(local, 1.55) * fadeAll * q.flick * twinkle * rise * 1.15);
+      const rise = Math.min(1, (b.age - q.delay) / 0.18);
+      alphaArr[k] = Math.min(1, Math.pow(local, 1.22) * fadeAll * q.flick * twinkle * rise * 1.30);
     }
 
     p.needsUpdate = true;
     a.needsUpdate = true;
 
     /* 闪光：0.28 秒内迅速膨胀并消失 */
-    const ft = Math.min(1, b.age / 0.30);
-    b.flash.material.opacity = (1 - ft) * 0.55;
-    b.flash.scale.setScalar(b.halfH * (0.045 + ft * 0.10));
+    const ft = Math.min(1, b.age / 0.62);
+    b.flash.material.opacity = (1 - ft) * (1 - ft) * 0.42;
+    b.flash.scale.setScalar(b.halfH * (0.070 + ft * 0.26));
 
     if (b.age >= b.life) {
       layer.remove(b.pts);
@@ -375,7 +383,7 @@ function tick(now) {
 }
 
 function schedule() {
-  const gap = DEMO ? rand(600, 1200) : rand(2600, 5200);
+  const gap = DEMO ? rand(700, 1400) : rand(3200, 6400);
   setTimeout(function () {
     spawnBurst();
     if (!REDUCE && Math.random() < 0.26) setTimeout(spawnBurst, rand(400, 1100));
