@@ -1,14 +1,20 @@
-/* 圣诞树背景乐：默认不自动播放，点一下开始；记住用户的选择
-   音频同目录 bgm.m4a，preload=none，只有点开才下载，不影响首屏 */
-
+/* 拾光圣诞 · 背景乐 v2
+   改进点：
+   1) 音频已改成 faststart（moov 前置）+ 96k 码率，约 2.2MB，边下边播，第一声几秒内就出来
+   2) 点击后如果还在缓冲，按钮显示「加载中」波形，数据够了自动开始，不会像以前那样点了没反应
+   3) 被浏览器拦下（自动播放限制）时，下一次点页面任意位置会自动接着放
+   4) 记住用户开关，换页面/下次进来沿用
+*/
 const SRC = new URL('bgm.m4a', import.meta.url).href;
 const KEY = 'xmas-bgm-on';
 
 const audio = document.createElement('audio');
 audio.src = SRC;
 audio.loop = true;
-audio.preload = 'none';
+audio.preload = 'metadata';
+audio.setAttribute('playsinline', '');
 audio.volume = 0;
+audio.style.display = 'none';
 document.body.appendChild(audio);
 
 const btn = document.createElement('button');
@@ -22,7 +28,7 @@ document.body.appendChild(btn);
 const style = document.createElement('style');
 style.textContent = `
 #bgm-toggle{
-  position:fixed; right:18px; bottom:92px; z-index:60;
+  position:fixed; right:18px; bottom:92px; z-index:2147483000;
   display:flex; align-items:center; justify-content:center; gap:2px;
   width:46px; height:46px; padding:0; cursor:pointer;
   border-radius:50%; border:1px solid rgba(214,178,96,.55);
@@ -41,11 +47,15 @@ style.textContent = `
 @keyframes bgmWave{ 0%,100%{ transform:scaleY(.45); } 50%{ transform:scaleY(1); } }
 #bgm-toggle.playing .bgm-ico{ display:none; }
 #bgm-toggle.playing .bgm-wave{ display:flex; }
+#bgm-toggle.loading{ border-color:rgba(240,217,164,.9); }
+#bgm-toggle.loading .bgm-ico{ animation:bgmSpin 1.1s linear infinite; display:inline-block; }
+@keyframes bgmSpin{ 0%{ transform:rotate(0deg); } 100%{ transform:rotate(360deg); } }
 @media (max-width:520px){
-  #bgm-toggle{ width:40px; height:40px; right:12px; bottom:80px; font-size:16px; }
+  #bgm-toggle{ width:40px; height:40px; right:12px; bottom:128px; font-size:16px; }
 }
 @media (prefers-reduced-motion:reduce){
   #bgm-toggle .bgm-wave i{ animation:none; }
+  #bgm-toggle.loading .bgm-ico{ animation:none; }
 }
 `;
 document.head.appendChild(style);
@@ -68,47 +78,92 @@ function fadeTo(target, done) {
   }, 40);
 }
 
-function paint(on) {
-  btn.classList.toggle('playing', on);
-  btn.title = on ? '暂停圣诞背景乐' : '播放圣诞背景乐';
+function paint(on, loading) {
+  btn.classList.toggle('playing', !!on);
+  btn.classList.toggle('loading', !on && !!loading);
+  btn.title = on ? '暂停圣诞背景乐' : (loading ? '背景乐加载中…' : '播放圣诞背景乐');
   btn.setAttribute('aria-label', btn.title);
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+
+function begin() {
+  clearInterval(fadeTimer);
+  audio.play().then(function () {
+    fadeTo(0.5);
+    paint(true, false);
+  }).catch(function (err) {
+    /* 多数是自动播放限制：保持待播状态，等用户下次点页面再续 */
+    paint(false, false);
+    want = true;
+    bindKick();
+  });
 }
 
 function start() {
   want = true;
   try { localStorage.setItem(KEY, '1'); } catch (e) {}
-  audio.play().then(function () {
-    fadeTo(0.5);
-    paint(true);
-  }).catch(function () {
-    paint(false);
+  if (audio.readyState >= 3) {
+    begin();
+    return;
+  }
+  paint(false, true);
+  audio.preload = 'auto';
+  try { audio.load(); } catch (e) {}
+  audio.addEventListener('canplay', function onReady() {
+    audio.removeEventListener('canplay', onReady);
+    if (want) begin();
   });
+  /* 兜底：8 秒还没拿到数据就提示继续等待，不静默失败 */
+  setTimeout(function () {
+    if (want && audio.readyState < 3) paint(false, true);
+  }, 8000);
 }
 
 function stop() {
   want = false;
   try { localStorage.setItem(KEY, '0'); } catch (e) {}
   fadeTo(0, function () { audio.pause(); });
-  paint(false);
+  paint(false, false);
 }
 
 btn.addEventListener('click', function () {
-  if (audio.paused) start(); else stop();
+  if (!audio.paused) stop(); else start();
 });
 
-/* 上一次开过音乐：等用户第一次点页面任意位置再接着放（绕开浏览器自动播放限制） */
-if (want) {
+/* 上次开过音乐：等用户第一次点页面任意位置再接着放（绕开自动播放限制） */
+let kicked = false;
+function bindKick() {
+  if (kicked) return;
+  kicked = true;
   const kick = function (ev) {
-    /* 点的是音乐按钮本身：交给按钮自己的 click 处理，避免开始后又被暂停 */
     if (ev && ev.target && btn.contains(ev.target)) return;
     document.removeEventListener('pointerdown', kick, true);
     document.removeEventListener('keydown', kick, true);
-    if (!audio.paused) return;
-    audio.play().then(function () { fadeTo(0.5); paint(true); }).catch(function () {});
+    kicked = false;
+    if (!want || !audio.paused) return;
+    start();
   };
   document.addEventListener('pointerdown', kick, true);
   document.addEventListener('keydown', kick, true);
 }
 
-paint(false);
+if (want) bindKick();
+paint(false, false);
+
+/* 调试用：控制台可看 __bgm.state() */
+window.__bgm = {
+  audio: audio,
+  start: start,
+  stop: stop,
+  state: function () {
+    return {
+      paused: audio.paused,
+      time: Math.round(audio.currentTime * 10) / 10,
+      readyState: audio.readyState,
+      networkState: audio.networkState,
+      volume: Math.round(audio.volume * 100) / 100,
+      want: want,
+      src: SRC
+    };
+  }
+};

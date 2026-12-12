@@ -2,7 +2,7 @@
   "theme": "classic",
   "defaultShape": "tree",
   "lighting": {
-    "photoCount": 9
+    "photoCount": 12
   },
   "photos": [
     {
@@ -40,7 +40,19 @@
     {
       "src": "./photos/photo-09.jpg",
       "title": "照片09"
+    },
+    {
+      "src": "./photos/photo-10.jpg",
+      "title": "照片10"
+    },
+    {
+      "src": "./photos/photo-11.jpg",
+      "title": "照片11"
+    },
+    {
+      "src": "./photos/photo-12.jpg",
+      "title": "照片12"
     }
   ],
-  "configVersion": "1796801000000"
+  "configVersion": "1796900000000"
 }
