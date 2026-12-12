@@ -99,7 +99,9 @@ btn.addEventListener('click', function () {
 
 /* 上一次开过音乐：等用户第一次点页面任意位置再接着放（绕开浏览器自动播放限制） */
 if (want) {
-  const kick = function () {
+  const kick = function (ev) {
+    /* 点的是音乐按钮本身：交给按钮自己的 click 处理，避免开始后又被暂停 */
+    if (ev && ev.target && btn.contains(ev.target)) return;
     document.removeEventListener('pointerdown', kick, true);
     document.removeEventListener('keydown', kick, true);
     if (!audio.paused) return;
